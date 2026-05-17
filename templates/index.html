@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>PixelLock</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700;800&family=JetBrains+Mono:wght@300;400;600&family=Bebas+Neue&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div class="bg-glow a"></div>
+<div class="bg-glow b"></div>
+
+<div class="shell">
+
+<!-- NAV -->
+<nav>
+  <div class="brand">
+    <div class="brand-icon">🔐</div>
+    <div>
+      <div class="brand-name">PIXELLOCK</div>
+      <div class="brand-tag">Multi-layer protection enabled</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:14px">
+    <div style="font-size:12px;color:var(--teal);letter-spacing:1px;text-transform:uppercase">Secure Session Active</div>
+    <div id="sess">
+      <span class="s-who" id="su">—</span>
+      <span class="s-time" id="st">05:00</span>
+      <button class="btn-end" onclick="doLogout()">END SESSION</button>
+    </div>
+  </div>
+</nav>
+
+<main>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab on"     id="tab-auth" onclick="goTab('auth',this)"><span class="ticon">⬡</span> AUTH</button>
+  <button class="tab locked" id="tab-text" onclick="goTab('text',this)"><span class="ticon">◈</span> TEXT STEG</button>
+  <button class="tab locked" id="tab-img"  onclick="goTab('img',this)"><span class="ticon">◉</span> IMAGE STEG</button>
+</div>
+
+<!-- ══ AUTH ══════════════════════════════════════════════════ -->
+<div class="panel on" id="p-auth">
+
+  <div class="stepbar">
+    <div class="st active" id="as1"><div class="stn">1</div><div><div class="stl">STEP 1</div><div class="sttl">Sign In</div></div></div>
+    <div class="st"        id="as2"><div class="stn">2</div><div><div class="stl">STEP 2</div><div class="sttl">Verify Code</div></div></div>
+    <div class="st"        id="as3"><div class="stn">3</div><div><div class="stl">STEP 3</div><div class="sttl">Secure Session</div></div></div>
+  </div>
+
+  <!-- LOGIN -->
+  <div id="v-login">
+    <div class="card">
+      <div class="card-hd"><div class="card-ico">🔑</div><div><div class="card-title">IDENTITY VERIFICATION</div><div class="card-sub">Multi-layer protection enabled</div></div></div>
+      <div class="field"><label>Username</label><input type="text" id="lu" placeholder="enter username" autocomplete="username"></div>
+      <div class="field"><label>Passphrase</label><input type="password" id="lp" placeholder="min 8 characters" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="btn btn-teal" id="btn-lo" onclick="doLogin()">AUTHENTICATE</button>
+      <div id="lmsg"></div>
+      <div class="divider">NO ACCOUNT?</div>
+      <button class="btn btn-ghost" onclick="showView('v-reg')">CREATE ACCOUNT</button>
+    </div>
+  </div>
+
+  <!-- 2FA -->
+  <div id="v-2fa" class="hidden">
+    <div class="card">
+      <div class="card-hd"><div class="card-ico">📱</div><div><div class="card-title">CODE VERIFICATION</div><div class="card-sub">Secure account verification</div></div></div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:14px;font-family:'JetBrains Mono';line-height:1.9">
+        Open your authenticator app for PixelLock<br>
+        Enter the 6-digit rotating code:
+      </p>
+      <div class="field"><label>One-Time Passcode</label>
+        <input type="text" id="ti" class="code-in" placeholder="000000" maxlength="6" inputmode="numeric" onkeydown="if(event.key==='Enter')doVerify()">
+      </div>
+      <div class="code-timer">
+        <div class="code-arc" id="tr"></div>
+        <span>CODE WINDOW: <strong id="tc" style="color:var(--teal);font-size:16px">30</strong>s remaining</span>
+      </div>
+
+      <button class="btn btn-teal" id="btn-2fa" onclick="doVerify()" style="margin-top:14px">VERIFY & START SESSION</button>
+      <div id="tmsg"></div>
+      <button class="btn btn-ghost" onclick="showView('v-login');setStep(1)" style="margin-top:8px">← BACK</button>
+    </div>
+  </div>
+
+  <!-- REGISTER -->
+  <div id="v-reg" class="hidden">
+    <div class="card">
+      <div class="card-hd"><div class="card-ico">✦</div><div><div class="card-title">CREATE SECURE IDENTITY</div><div class="card-sub">Multi-layer protection enabled</div></div></div>
+      <div class="field"><label>Username</label><input type="text" id="ru" placeholder="min 3 characters"></div>
+      <div class="field"><label>Email</label><input type="email" id="re" placeholder="you@example.com" autocomplete="email"></div>
+      <div class="field"><label>Passphrase</label><input type="password" id="rp" placeholder="min 8 characters"></div>
+      <div class="field"><label>Confirm Passphrase</label><input type="password" id="rp2" placeholder="repeat passphrase" onkeydown="if(event.key==='Enter')doRegister()"></div>
+      <button class="btn btn-teal" id="btn-reg" onclick="doRegister()">REGISTER</button>
+      <div id="rmsg"></div>
+      <div id="qr-wrap">
+        <p style="font-size:10px;color:var(--muted);letter-spacing:2px;margin-bottom:12px">REGISTER TO GENERATE YOUR AUTHENTICATOR QR</p>
+        <p style="font-size:10px;color:var(--muted);letter-spacing:2px;margin-bottom:12px">SCAN WITH YOUR AUTHENTICATOR APP:</p>
+        <img id="qr-img" class="hidden" alt="Authenticator QR setup code">
+        <canvas id="qr-canvas"></canvas>
+        <p style="font-size:10px;color:var(--muted);margin-top:12px;letter-spacing:1px">OR ENTER KEY MANUALLY:</p>
+        <div class="skey" id="sk-val"></div><br>
+        <div class="skey-warn">⚠ SAVE THIS KEY — SHOWN ONCE ONLY</div><br>
+        <button class="btn btn-teal" style="max-width:260px;margin-top:12px" onclick="showView('v-login');setStep(1)">PROCEED TO LOGIN →</button>
+      </div>
+      <div class="divider">HAVE ACCOUNT?</div>
+      <button class="btn btn-ghost" onclick="showView('v-login')">SIGN IN</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="v-dashboard" class="hidden">
+    <div class="card">
+      <div class="card-hd"><div class="card-ico">🧭</div><div><div class="card-title">PixelLock Dashboard</div><div class="card-sub">Choose your operation</div></div></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost mode-btn" data-mode="encode" onclick="showEncode()">ENCODE</button>
+        <button class="btn btn-ghost mode-btn" data-mode="decode" onclick="showDecode()">DECODE</button>
+      </div>
+      <button class="btn btn-ghost" onclick="doLogout()" style="margin-top:10px">LOGOUT</button>
+    </div>
+  </div>
+
+</div><!-- /auth -->
+
+<!-- ══ TEXT STEG ═══════════════════════════════════════════ -->
+<div class="panel" id="p-text">
+  <div style="display:grid;grid-template-columns:1fr;gap:18px">
+
+    <div class="btn-row" style="margin-bottom:4px">
+      <button class="btn btn-ghost mode-btn active" data-mode="encode" onclick="showEncode()">ENCODE</button>
+      <button class="btn btn-ghost mode-btn" data-mode="decode" onclick="showDecode()">DECODE</button>
+      <button class="btn btn-ghost" onclick="showDashboard()">DASHBOARD</button>
+    </div>
+
+    <div class="card" id="encode-section">
+      <div class="card-hd"><div class="card-ico">🔒</div><div><div class="card-title">ENCODE</div><div class="card-sub">Hide secret in text</div></div></div>
+      <div class="field"><label>Cover Text</label><textarea id="ct" placeholder="Any normal-looking innocent text...">The quarterly report shows positive growth trends. Analysts remain optimistic about upcoming performance metrics across all divisions.</textarea></div>
+      <div class="field"><label>Secret Payload</label><textarea id="sm" placeholder="Your secret message..."></textarea></div>
+      <div class="field"><label>Encryption Key</label><input type="password" id="ek" placeholder="Strong passphrase (min 6 chars)"></div>
+      <div class="btn-row">
+        <button class="btn btn-teal" onclick="hideText()">ENCODE</button>
+        <button class="btn btn-ghost" onclick="clearText()">CLEAR</button>
+      </div>
+      <div id="hmsg"></div>
+      <div id="hout" class="hidden">
+        <p style="font-size:10px;color:var(--muted);margin-top:13px;letter-spacing:1px;text-transform:uppercase">↓ Stego output (paste anywhere — looks identical):</p>
+        <div class="outbox" id="sout"></div>
+        <button class="cpbtn" onclick="cpText('sout')">COPY OUTPUT</button>
+        <div><div class="seal">◈ Encoding successful</div></div>
+      </div>
+    </div>
+
+    <div class="card hidden" id="decode-section">
+      <div class="card-hd"><div class="card-ico">🔓</div><div><div class="card-title">DECODE</div><div class="card-sub">Recover hidden data</div></div></div>
+      <div class="field"><label>Stego Text</label><textarea id="rin" placeholder="Paste stego text here..."></textarea></div>
+      <div class="field"><label>Decryption Key</label><input type="password" id="dkin" placeholder="Must match encode key"></div>
+      <button class="btn btn-teal" onclick="revealText()">DECODE & DECRYPT</button>
+      <div id="dmsg"></div>
+      <div id="dout" class="hidden">
+        <p style="font-size:10px;color:var(--muted);margin-top:13px;letter-spacing:1px;text-transform:uppercase">↓ Decrypted payload:</p>
+        <div class="outbox" id="rout" style="color:var(--teal);font-size:13px"></div>
+        <div><div class="seal">◈ Decoding successful</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ IMAGE STEG ══════════════════════════════════════════ -->
+<div class="panel" id="p-img">
+  <div style="display:grid;grid-template-columns:1fr;gap:18px">
+
+    <div class="btn-row" style="margin-bottom:4px">
+      <button class="btn btn-ghost mode-btn-img active" data-mode="img-encode" onclick="showImageEncode()">ENCODE</button>
+      <button class="btn btn-ghost mode-btn-img" data-mode="img-decode" onclick="showImageDecode()">DECODE</button>
+      <button class="btn btn-ghost" onclick="showDashboard()">DASHBOARD</button>
+    </div>
+
+    <div class="card" id="img-encode-section">
+      <div class="card-hd"><div class="card-ico">🖼</div><div><div class="card-title">EMBED IN IMAGE</div><div class="card-sub">Hide secret in image</div></div></div>
+      
+      <!-- Mode toggle: Hide Text vs Hide Image -->
+      <div class="btn-row" style="margin-bottom:14px">
+        <button class="btn btn-ghost img-mode-btn active" data-img-mode="text" onclick="setImageEncodeMode('text')">HIDE TEXT</button>
+        <button class="btn btn-ghost img-mode-btn" data-img-mode="image" onclick="setImageEncodeMode('image')">HIDE IMAGE</button>
+      </div>
+      
+      <div class="field"><label>Cover Image (PNG/JPEG)</label>
+        <input type="file" id="ci" accept="image/*">
+        <div id="cpw" class="hidden" style="margin-top:10px"><img id="cpi" style="max-width:200px;max-height:130px;border-radius:4px;border:1px solid var(--faint)"></div>
+      </div>
+      
+      <!-- Hide Text mode -->
+      <div id="img-hide-text-mode">
+        <div class="field"><label>Secret Payload</label><textarea id="smi" placeholder="Message to embed in pixels..."></textarea></div>
+        <div class="field"><label>Encryption Key</label><input type="password" id="eki" placeholder="Strong passphrase"></div>
+      </div>
+      
+      <!-- Hide Image mode -->
+      <div id="img-hide-image-mode" class="hidden">
+        <div class="field"><label>Secret Image</label>
+          <input type="file" id="sii-upload" accept="image/*">
+          <div id="sipw" class="hidden" style="margin-top:10px"><img id="sipi" style="max-width:200px;max-height:130px;border-radius:4px;border:1px solid var(--faint)"></div>
+        </div>
+        <div class="field"><label>Encryption Key</label><input type="password" id="eki-img" placeholder="Strong passphrase"></div>
+      </div>
+      
+      <button class="btn btn-teal" onclick="hideImgStego()">EMBED</button>
+      <div id="ihmsg"></div>
+      <div id="iout" class="hidden" style="margin-top:13px">
+        <p style="font-size:10px;color:var(--muted);margin-bottom:8px;letter-spacing:1px;text-transform:uppercase">↓ Stego image (visually identical):</p>
+        <img id="sip" style="max-width:100%;border-radius:5px;border:1px solid var(--faint)">
+        <br><button class="cpbtn" onclick="dlImg()" style="margin-top:8px">DOWNLOAD STEGO IMAGE</button>
+        <div><div class="seal">◈ Embedded successfully</div></div>
+      </div>
+    </div>
+
+    <div class="card hidden" id="img-decode-section">
+      <div class="card-hd"><div class="card-ico">🔍</div><div><div class="card-title">EXTRACT FROM IMAGE</div><div class="card-sub">Recover hidden data</div></div></div>
+      
+      <!-- Mode toggle: Extract Text vs Extract Image -->
+      <div class="btn-row" style="margin-bottom:14px">
+        <button class="btn btn-ghost img-mode-btn-dec active" data-img-mode="text" onclick="setImageDecodeMode('text')">EXTRACT TEXT</button>
+        <button class="btn btn-ghost img-mode-btn-dec" data-img-mode="image" onclick="setImageDecodeMode('image')">EXTRACT IMAGE</button>
+      </div>
+      
+      <div class="field"><label>Stego Image</label><input type="file" id="sii" accept="image/*"></div>
+      <div class="field"><label>Decryption Key</label><input type="password" id="dki" placeholder="Must match embed key"></div>
+      <button class="btn btn-teal" onclick="revealImgStego()">EXTRACT</button>
+      <div id="irmsg"></div>
+      
+      <!-- Extract Text output -->
+      <div id="img-extract-text-out" class="hidden" style="margin-top:13px">
+        <p style="font-size:10px;color:var(--muted);margin-bottom:6px;letter-spacing:1px;text-transform:uppercase">↓ Decrypted text:</p>
+        <div class="outbox" id="irm" style="color:var(--teal);font-size:13px"></div>
+        <div><div class="seal">◈ Extraction successful</div></div>
+      </div>
+      
+      <!-- Extract Image output -->
+      <div id="img-extract-image-out" class="hidden" style="margin-top:13px">
+        <p style="font-size:10px;color:var(--muted);margin-bottom:6px;letter-spacing:1px;text-transform:uppercase">↓ Extracted image:</p>
+        <img id="irimg" style="max-width:100%;border-radius:5px;border:1px solid var(--faint)">
+        <br><button class="cpbtn" onclick="dlExtractedImg()" style="margin-top:8px">DOWNLOAD IMAGE</button>
+        <div><div class="seal">◈ Extraction successful</div></div>
+      </div>
+    </div>
+    </div>
+
+  </div>
+</div>
+
+</main>
+</div><!-- /shell -->
+
+<!-- SCRIPTS -->
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+<script src="{{ url_for('static', filename='js/steg.js') }}"></script>
+
+</body>
+</html>
